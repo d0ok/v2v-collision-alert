@@ -1,0 +1,8 @@
+<routes>
+  <vType id="car" length="5.0" accel="2.6" decel="4.5" emergencyDecel="9"
+         sigma="0" tau="1.0" maxSpeed="20.0" speedFactor="1" speedDev="0"/>
+  <route id="r0" edges="road"/>
+  <vehicle id="lead" type="car" route="r0" depart="0" departPos="200.0" departSpeed="20.0"/>
+  <vehicle id="mid" type="car" route="r0" depart="0" departPos="155.0" departSpeed="20.0"/>
+  <vehicle id="ego" type="car" route="r0" depart="0" departPos="115.0" departSpeed="20.0"/>
+</routes>

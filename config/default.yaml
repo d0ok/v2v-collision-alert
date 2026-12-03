@@ -1,0 +1,105 @@
+# Parametres globaux du projet (exigence F11). Toute execution relit ce fichier.
+seed: 42
+step_length: 0.1        # secondes
+sim_end: 35.0           # duree simulee (s)
+road_length: 2000       # longueur de la route (m)
+
+vehicle:
+  length: 5.0           # m
+  cruise_speed: 20.0    # m/s (72 km/h)
+
+s3:                     # Scenario S3 : ralentissement imprevu
+  leader_start_pos: 100.0
+  initial_gap: 35.0           # distance nette pare-chocs a pare-chocs (m)
+  leader_brake_time: 20.0     # instant du freinage du leader (s)
+  leader_decel: 5.0           # m/s2
+  follower_reaction_time: 1.5 # delai de reaction du suiveur (s)
+  follower_decel: 5.0         # m/s2
+
+  
+risk:                   # Moteur de risque (seuils a justifier apres experimentation)
+  ttc_vigilance: 4.0    # s : TTC en dessous -> niveau "vigilance"
+  ttc_alert: 2.5        # s : TTC en dessous -> niveau "alerte"
+  min_consecutive: 3    # nombre de pas consecutifs requis pour changer de niveau
+  eebl_decel: 4.0       # m/s2 : freinage d'urgence d'une cible devant (regle EEBL)
+  eebl_range_m: 150.0   # m : distance maximale de pertinence de la regle EEBL
+  min_ego_speed: 0.5    # m/s : TTC invalide si l'ego roule moins vite (0.0 = ancien comportement)
+
+sensor:                 # Canal A : perception locale (radar frontal simule)
+  range_m: 100.0
+  rate_hz: 10
+  sigma_gap: 0.5        # m
+  sigma_speed: 0.1      # m/s (vitesse relative)
+  accel_window: 0.5     # s : fenetre d'estimation de l'acceleration du leader
+
+v2v:                    # Canal B : messages V2V simules
+  rate_hz: 10
+  sigma_pos: 1.5        # m (bruit GPS sur la position recue)
+  sigma_speed: 0.1      # m/s
+  sigma_accel: 0.2      # m/s2
+  delay: 0.1            # s
+  loss_rate: 0.0        # 0.0 a 0.3
+  validity: 1.0         # s : message plus vieux que cela -> ignore
+
+evaluation:
+  n_seeds: 30
+
+
+s3b:                    # Scenario S3b : freinage en chaine, leader masque par le vehicule du milieu
+  lead_start_pos: 200.0
+  gap_lead_mid: 40.0          # ecart net leader / milieu (m)
+  gap_mid_ego: 35.0           # ecart net milieu / ego (m)
+  lead_brake_time: 20.0       # s
+  lead_decel: 6.0             # m/s2
+  mid_reaction_time: 1.5      # s apres le debut du freinage du leader
+  mid_decel: 6.0
+  ego_reaction_time: 1.5      # s apres le debut du freinage du vehicule du milieu
+  ego_decel: 6.0
+# ---- Etape 7 : mesure (scenarios aleatoires par graine, verite terrain, sweep) ----
+ground_truth:           # Verite terrain (cahier des charges 8.3) : independante du TTC
+  decel_thresh: 6.0     # m/s2 : deceleration d'un vehicule > seuil -> episode critique
+  drac_thresh: 3.35     # m/s2 : DRAC > seuil -> episode critique
+  window: 10.0          # s : une alerte compte si emise dans [debut - window, fin] d'un episode
+  merge_gap: 1.0        # s : deux instants critiques separes de moins que ca = meme episode
+  alert_rearm: 2.0      # s : une nouvelle alerte exige 2 s sans niveau "alerte"
+
+scn:                    # Scenarios. Les intervalles [min, max] sont tires par graine.
+  road_length: 4000.0
+  duration: 45.0        # s
+  s1:                   # circulation normale : 3 vehicules, freinage MODERE (jamais d'urgence)
+    gap: [25.0, 45.0]           # m, ecart net initial (les deux paires)
+    t_brake: [15.0, 25.0]       # s, debut du freinage du leader
+    decel: [1.0, 4.8]           # m/s2
+    dv: [3.0, 10.0]             # m/s, reduction de vitesse
+    mid_reaction: 1.0           # s
+    ego_reaction: 1.5           # s
+  s2:                   # rapprochement rapide : suiveur plus rapide, freine plus ou moins tard
+    leader_speed: [12.0, 18.0]  # m/s (constante)
+    ego_speed: [22.0, 28.0]     # m/s
+    gap0: [60.0, 100.0]         # m
+    brake_gap: [10.0, 40.0]     # m : ecart auquel le conducteur commence a freiner
+    ego_decel: [4.0, 6.0]       # m/s2
+  s3:                   # ralentissement imprevu : leader freine jusqu'a l'arret
+    gap: [32.0, 50.0]           # m
+    t_brake: 20.0               # s
+    leader_decel: [4.5, 6.5]    # m/s2
+    ego_reaction: 1.5           # s
+    ego_decel: 5.0
+  s3b:                  # freinage en chaine, leader masque par le vehicule du milieu
+    gap_lead_mid: [40.0, 50.0]  # m
+    gap_mid_ego: [31.0, 42.0]   # m
+    t_brake: 20.0               # s
+    lead_decel: [6.2, 7.5]      # m/s2 (> 6 : episode critique net)
+    mid_reaction: 1.5
+    mid_decel: 6.0
+    ego_reaction: 1.5
+    ego_decel: 6.0
+
+evaluation_sweep:
+  alert_thresholds: [1.5, 2.0, 2.5, 3.0, 3.5]   # s, balayage du seuil d'alerte (TTC)
+
+# ---- Etape 8 : balayage EEBL + robustesse aux delais (S4) et aux pertes (S5) ----
+robustness:
+  eebl_decels: [3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0]   # m/s2 : balayage du seuil EEBL
+  delays: [0.0, 0.1, 0.2, 0.3, 0.5]                  # s : S4, delai de transmission (perte = 0)
+  loss_rates: [0.1, 0.2, 0.3]                        # S5, taux de perte (delai = v2v.delay)
